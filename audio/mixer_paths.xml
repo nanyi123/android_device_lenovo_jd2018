@@ -1813,6 +1813,70 @@
         <path name="voicemmode1-call speaker"/>
     </path>
 
+    <path name="voice-call">
+        <path name="voicemmode1-call" />
+    </path>
+
+    <path name="voice-call speaker">
+        <path name="voicemmode1-call speaker" />
+    </path>
+
+    <path name="voice-call voice-speaker">
+        <path name="voicemmode1-call speaker" />
+    </path>
+
+    <path name="voice-call voice-speaker-2">
+        <path name="voicemmode1-call speaker" />
+    </path>
+
+    <path name="voice-call handset">
+        <path name="voicemmode1-call handset" />
+    </path>
+
+    <path name="voice-call voice-handset">
+        <path name="voicemmode1-call voice-handset" />
+    </path>
+
+    <path name="voice-call voice-tty-hco-handset">
+        <path name="voicemmode1-call speaker" />
+    </path>
+
+    <path name="voice-call headphones">
+        <path name="voicemmode1-call headphones" />
+    </path>
+
+    <path name="voice-call headset">
+        <path name="voicemmode1-call headphones" />
+    </path>
+
+    <path name="voice-call bt-sco">
+        <path name="voicemmode1-call bt-sco" />
+    </path>
+
+    <path name="voice-call bt-sco-wb">
+        <path name="voicemmode1-call bt-sco-wb" />
+    </path>
+
+    <path name="voice-call afe-proxy">
+        <path name="voicemmode1-call afe-proxy" />
+    </path>
+
+    <path name="voice-call usb-headphones">
+        <path name="voicemmode1-call usb-headphones" />
+    </path>
+
+    <path name="voice-call usb-headset">
+        <path name="voicemmode1-call usb-headset" />
+    </path>
+
+    <path name="voice-call voice-speaker-vbat">
+        <path name="voicemmode1-call voice-speaker-vbat" />
+    </path>
+
+    <path name="voice-call voice-speaker-2-vbat">
+        <path name="voicemmode1-call voice-speaker-2-vbat" />
+    </path>
+
     <path name="voicemmode2-call">
         <ctl name="INT0_MI2S_RX_Voice Mixer VoiceMMode2" value="1" />
         <ctl name="VoiceMMode2_Tx Mixer INT3_MI2S_TX_MMode2" value="1" />
