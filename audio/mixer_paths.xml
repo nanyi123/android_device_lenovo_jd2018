@@ -1752,6 +1752,10 @@
        <path name="voicemmode1-call speaker"/>
     </path>
 
+    <path name="voicemmode1-call voice-speaker-2">
+       <path name="voicemmode1-call speaker"/>
+    </path>
+
     <path name="voicemmode1-call handset">
         <ctl name="TFA_CHIP_SELECTOR" value="3" />
         <ctl name="TERT_MI2S_RX_Voice Mixer VoiceMMode1" value="1" />
@@ -1890,6 +1894,10 @@
     </path>
 
     <path name="voicemmode2-call voice-speaker">
+       <path name="voicemmode2-call speaker"/>
+    </path>
+
+    <path name="voicemmode2-call voice-speaker-2">
        <path name="voicemmode2-call speaker"/>
     </path>
 
