@@ -251,8 +251,9 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.broadcastradio@1.0-impl
 
-# Doze
+# Doze & Device Helpers
 PRODUCT_PACKAGES += \
+    Jd2018VoiceHelper \
     MoKeeActions \
     PositionTravel
 

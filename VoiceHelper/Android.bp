@@ -1,0 +1,23 @@
+android_app {
+    name: "Jd2018VoiceHelper",
+    srcs: ["src/**/*.java"],
+    certificate: "platform",
+    platform_apis: true,
+    privileged: true,
+    required: [
+        "privapp-permissions-jd2018-voicehelper.xml",
+        "default-permissions-jd2018-voicehelper.xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-jd2018-voicehelper.xml",
+    sub_dir: "permissions",
+    src: "privapp-permissions-jd2018-voicehelper.xml",
+}
+
+prebuilt_etc {
+    name: "default-permissions-jd2018-voicehelper.xml",
+    sub_dir: "default-permissions",
+    src: "default-permissions-jd2018-voicehelper.xml",
+}
