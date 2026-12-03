@@ -45,6 +45,10 @@ public class AppsFragment extends Fragment {
     private AppAdapter mAdapter;
     private ProgressBar mProgressBar;
     private TextView mTvEmpty;
+    private MaterialSwitch mSwitchGlobalMode;
+    private TextView mTvGlobalModeDesc;
+    private View mAppListContainer;
+    private EditText mEtSearch;
     private final List<AppItem> mAllApps = new ArrayList<>();
     private final List<AppItem> mDisplayList = new ArrayList<>();
     private final Set<Integer> mSelectedUids = new HashSet<>();
@@ -62,12 +66,26 @@ public class AppsFragment extends Fragment {
 
         mProgressBar = view.findViewById(R.id.loading_progress);
         mTvEmpty = view.findViewById(R.id.tv_empty_hint);
+        mSwitchGlobalMode = view.findViewById(R.id.switch_global_mode);
+        mTvGlobalModeDesc = view.findViewById(R.id.tv_global_mode_desc);
+        mAppListContainer = view.findViewById(R.id.ll_app_list_container);
 
         RecyclerView recyclerView = view.findViewById(R.id.rv_apps);
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         mAdapter = new AppAdapter();
         recyclerView.setAdapter(mAdapter);
+
+        // 全局模式开关
+        if (mSwitchGlobalMode != null) {
+            mSwitchGlobalMode.setChecked(mConfig.isGlobalModeEnabled());
+            mSwitchGlobalMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                mConfig.setGlobalModeEnabled(isChecked);
+                updateGlobalModeUi();
+                TravelIpcHelper.syncLocationToSystem(requireContext(), mConfig);
+            });
+        }
+        updateGlobalModeUi();
 
         // 分类 Chip 选择器
         ChipGroup chipGroup = view.findViewById(R.id.chip_group_filter);
@@ -83,8 +101,9 @@ public class AppsFragment extends Fragment {
         });
 
         // 搜索输入框
-        EditText etSearch = view.findViewById(R.id.et_search_apps);
-        etSearch.addTextChangedListener(new TextWatcher() {
+        mEtSearch = view.findViewById(R.id.et_search_apps);
+        updateGlobalModeUi();
+        mEtSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override
@@ -167,6 +186,26 @@ public class AppsFragment extends Fragment {
         mAdapter.notifyDataSetChanged();
     }
 
+    private void updateGlobalModeUi() {
+        boolean isGlobal = mConfig != null && mConfig.isGlobalModeEnabled();
+        if (mTvGlobalModeDesc != null) {
+            if (isGlobal) {
+                mTvGlobalModeDesc.setText(R.string.global_mode_desc_on);
+            } else {
+                mTvGlobalModeDesc.setText(getString(R.string.global_mode_desc_off, mSelectedUids.size()));
+            }
+        }
+        if (mAppListContainer != null) {
+            mAppListContainer.setAlpha(isGlobal ? 0.45f : 1.0f);
+        }
+        if (mEtSearch != null) {
+            mEtSearch.setEnabled(!isGlobal);
+        }
+        if (mAdapter != null) {
+            mAdapter.notifyDataSetChanged();
+        }
+    }
+
     private class AppAdapter extends RecyclerView.Adapter<AppAdapter.ViewHolder> {
         @NonNull
         @Override
@@ -182,8 +221,10 @@ public class AppsFragment extends Fragment {
             holder.tvPackage.setText(item.packageName);
             holder.ivIcon.setImageDrawable(item.icon);
 
+            boolean isGlobal = mConfig != null && mConfig.isGlobalModeEnabled();
             holder.switchTarget.setOnCheckedChangeListener(null);
             holder.switchTarget.setChecked(mSelectedUids.contains(item.uid));
+            holder.switchTarget.setEnabled(!isGlobal);
 
             holder.switchTarget.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 item.isSelected = isChecked;
@@ -193,6 +234,7 @@ public class AppsFragment extends Fragment {
                     mSelectedUids.remove(item.uid);
                 }
                 mConfig.setTargetUids(mSelectedUids);
+                updateGlobalModeUi();
                 TravelIpcHelper.syncLocationToSystem(requireContext(), mConfig);
 
                 // 如果当前在“已勾选”模式下取消勾选，刷新列表

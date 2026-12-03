@@ -29,6 +29,8 @@ public class TravelIpcHelper {
     public static final String KEY_STEP_COUNT = "travel_step_count";
     public static final String KEY_TRAVEL_FAKE_COMPASS = "travel_fake_compass";
     public static final String KEY_BEARING = "travel_bearing";
+    public static final String KEY_TRAVEL_GLOBAL_MODE = "travel_global_mode";
+    public static final String KEY_TRAVEL_SELF_UID = "travel_self_uid";
 
     public static void syncRunFrameToSystem(Context context, TravelConfig config,
                                             com.zui.position.travel.engine.UnifiedRunPhysicsEngine.PhysicsFrame frame) {
@@ -54,6 +56,8 @@ public class TravelIpcHelper {
             bundle.putInt(KEY_STEP_COUNT, frame.stepCount);
             bundle.putBoolean(KEY_TRAVEL_FAKE_COMPASS, config.isFakeCompassEnabled());
             bundle.putFloat(KEY_BEARING, (float) frame.currentBearing);
+            bundle.putBoolean(KEY_TRAVEL_GLOBAL_MODE, config.isGlobalModeEnabled());
+            bundle.putInt(KEY_TRAVEL_SELF_UID, android.os.Process.myUid());
             loc.setExtras(bundle);
 
             lm.setTestProviderLocation("gps", loc);
@@ -77,16 +81,17 @@ public class TravelIpcHelper {
                 boolean blankWifi = config.isBlankWifiEnabled();
                 boolean blankCell = config.isBlankCellEnabled();
                 boolean fakeCompass = config.isFakeCompassEnabled();
+                boolean globalMode = config.isGlobalModeEnabled();
                 float bearing = config.getLastBearing();
                 ArrayList<Integer> uids = parseUids(context, config.getTargetUids());
 
-                sendLocation(lm, "gps", lat, lng, alt, 0, uids, blankWifi, blankCell, fakeCompass, bearing);
-                sendLocation(lm, "network", lat, lng, alt, 0, uids, blankWifi, blankCell, fakeCompass, bearing);
-                Log.d(TAG, "Sync to system: enabled, lat=" + lat + ", lng=" + lng + ", alt=" + alt
+                sendLocation(lm, "gps", lat, lng, alt, 0, uids, blankWifi, blankCell, fakeCompass, bearing, globalMode);
+                sendLocation(lm, "network", lat, lng, alt, 0, uids, blankWifi, blankCell, fakeCompass, bearing, globalMode);
+                Log.d(TAG, "Sync to system: enabled, global=" + globalMode + ", lat=" + lat + ", lng=" + lng + ", alt=" + alt
                         + ", blankWifi=" + blankWifi + ", blankCell=" + blankCell + ", uids=" + uids);
             } else {
                 // 关闭并清除
-                sendLocation(lm, "gps", 0, 0, 0, 3, new ArrayList<>(), false, false, false, 0.0f);
+                sendLocation(lm, "gps", 0, 0, 0, 3, new ArrayList<>(), false, false, false, 0.0f, false);
                 Log.d(TAG, "Sync to system: disabled");
             }
         } catch (Exception e) {
@@ -97,7 +102,7 @@ public class TravelIpcHelper {
     private static void sendLocation(LocationManager lm, String provider, double lat, double lng,
                                     double alt, int cmd, ArrayList<Integer> uids,
                                     boolean blankWifi, boolean blankCell,
-                                    boolean fakeCompass, float bearing) {
+                                    boolean fakeCompass, float bearing, boolean globalMode) {
         Location loc = new Location(provider);
         loc.setLatitude(lat);
         loc.setLongitude(lng);
@@ -117,6 +122,8 @@ public class TravelIpcHelper {
         bundle.putDouble(KEY_TRAVEL_ALTITUDE, alt);
         bundle.putBoolean(KEY_TRAVEL_FAKE_COMPASS, fakeCompass);
         bundle.putFloat(KEY_BEARING, bearing);
+        bundle.putBoolean(KEY_TRAVEL_GLOBAL_MODE, globalMode);
+        bundle.putInt(KEY_TRAVEL_SELF_UID, android.os.Process.myUid());
         loc.setExtras(bundle);
 
         lm.setTestProviderLocation(provider, loc);

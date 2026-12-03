@@ -173,7 +173,8 @@
 
         var currentMarker = L.marker([39.908722, 116.397496], {
             icon: redIcon,
-            draggable: true
+            draggable: true,
+            zIndexOffset: 1000
         }).addTo(map);
 
         function updateMarker(lat, lng, notify) {
@@ -192,11 +193,29 @@
             updateMarker(e.latlng.lat, e.latlng.lng, true);
         });
 
+        window.addEventListener('resize', function() {
+            map.invalidateSize(false);
+        });
+
+        function setMarkerPosition(lat, lng, animate) {
+            map.invalidateSize(false);
+            var targetZoom = map.getZoom() > 17 ? map.getZoom() : 17;
+            if (animate) {
+                map.flyTo([lat, lng], targetZoom, { duration: 0.8 });
+            } else {
+                map.setView([lat, lng], targetZoom, { animate: false });
+            }
+            updateMarker(lat, lng, false);
+        }
+
         // 原生 Java 调用的飞点函数 (接收 GCJ-02 坐标)
         function flyTo(lat, lng) {
-            var targetZoom = map.getZoom() > 17 ? map.getZoom() : 17;
-            map.flyTo([lat, lng], targetZoom, { duration: 0.8 });
-            updateMarker(lat, lng, false);
+            setMarkerPosition(lat, lng, true);
+        }
+
+        // 首次展示或从隐藏切换回来时调用，先刷新容器尺寸再无动画对齐红点
+        function onMapShown(lat, lng) {
+            setMarkerPosition(lat, lng, false);
         }
     </script>
 </body>

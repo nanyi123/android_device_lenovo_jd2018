@@ -53,6 +53,7 @@ import java.util.concurrent.Executors;
 
 public class MapFragment extends Fragment {
     private WebView mWebView;
+    private boolean mPageLoaded = false;
     private TravelConfig mConfig;
     private EditText mEtLat;
     private EditText mEtLng;
@@ -360,7 +361,8 @@ public class MapFragment extends Fragment {
                     @Override
                     public void onPageFinished(WebView view, String url) {
                         super.onPageFinished(view, url);
-                        flyTo(mConfig.getLatitude(), mConfig.getLongitude());
+                        mPageLoaded = true;
+                        snapTo(mConfig.getLatitude(), mConfig.getLongitude());
                     }
                 });
 
@@ -379,7 +381,9 @@ public class MapFragment extends Fragment {
                 mEtLat.setText(String.format(Locale.US, "%.6f", mConfig.getLatitude()));
                 mEtLng.setText(String.format(Locale.US, "%.6f", mConfig.getLongitude()));
             }
-            flyTo(mConfig.getLatitude(), mConfig.getLongitude());
+            if (mPageLoaded) {
+                snapTo(mConfig.getLatitude(), mConfig.getLongitude());
+            }
         } catch (Exception e) {
             Log.e("MapFragment", "Failed to init WebView", e);
         }
@@ -409,6 +413,9 @@ public class MapFragment extends Fragment {
     public void onResume() {
         super.onResume();
         refreshFieldsFromConfig();
+        if (mPageLoaded && mConfig != null && !isHidden()) {
+            snapTo(mConfig.getLatitude(), mConfig.getLongitude());
+        }
     }
 
     @Override
@@ -416,8 +423,8 @@ public class MapFragment extends Fragment {
         super.onHiddenChanged(hidden);
         if (!hidden) {
             refreshFieldsFromConfig();
-            if (mConfig != null) {
-                flyTo(mConfig.getLatitude(), mConfig.getLongitude());
+            if (mPageLoaded && mConfig != null) {
+                snapTo(mConfig.getLatitude(), mConfig.getLongitude());
             }
         }
     }
@@ -451,6 +458,13 @@ public class MapFragment extends Fragment {
             // 系统内保存的是 WGS-84 标准坐标，传给高德底图渲染前转换为 GCJ-02 火星坐标，确保图钉与瓦片地物绝对重合
             double[] gcj = CoordinateUtils.wgs84ToGcj02(wgsLat, wgsLng);
             mWebView.evaluateJavascript("flyTo(" + gcj[0] + "," + gcj[1] + ");", null);
+        }
+    }
+
+    private void snapTo(double wgsLat, double wgsLng) {
+        if (mWebView != null) {
+            double[] gcj = CoordinateUtils.wgs84ToGcj02(wgsLat, wgsLng);
+            mWebView.evaluateJavascript("onMapShown(" + gcj[0] + "," + gcj[1] + ");", null);
         }
     }
 }

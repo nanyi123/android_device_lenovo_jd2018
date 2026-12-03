@@ -17,6 +17,9 @@
     <string name="filter_user_apps">用户应用</string>
     <string name="filter_selected_apps">已勾选</string>
     <string name="filter_all_apps">全部应用</string>
+    <string name="global_mode_title">全局模式（所有应用）</string>
+    <string name="global_mode_desc_on">已开启：对全部应用生效（位置穿越自身及系统核心除外）</string>
+    <string name="global_mode_desc_off">关闭时仅对下方已勾选的应用生效（当前已选 %d 个）</string>
     <string name="preset_beijing">北京 天安门</string>
     <string name="preset_shanghai">上海 外滩</string>
     <string name="preset_shenzhen">深圳 科技园</string>

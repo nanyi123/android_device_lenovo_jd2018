@@ -22,6 +22,7 @@ public class TravelConfig {
     private static final String KEY_BLANK_CELL = "blank_cell";
     private static final String KEY_FAKE_COMPASS = "fake_compass";
     private static final String KEY_LAST_BEARING = "last_bearing";
+    private static final String KEY_GLOBAL_MODE = "global_mode";
 
     private final SharedPreferences mPrefs;
 
@@ -131,6 +132,14 @@ public class TravelConfig {
 
     public void setLastBearing(float bearing) {
         mPrefs.edit().putFloat(KEY_LAST_BEARING, bearing).apply();
+    }
+
+    public boolean isGlobalModeEnabled() {
+        return mPrefs.getBoolean(KEY_GLOBAL_MODE, false);
+    }
+
+    public void setGlobalModeEnabled(boolean enabled) {
+        mPrefs.edit().putBoolean(KEY_GLOBAL_MODE, enabled).apply();
     }
 
     public void registerChangeListener(SharedPreferences.OnSharedPreferenceChangeListener listener) {
