@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">性能监视</string>
+    <string name="monitor_master_title">开启悬浮窗监视</string>
+    <string name="monitor_master_desc_on">监视运行中，可随时点悬浮窗右上角 ✕ 关闭以降低占用</string>
+    <string name="monitor_master_desc_off">已停止监视与 FPS 采样，后台零占用</string>
+    <string name="card_fps_title">前台应用 &amp; FPS</string>
+    <string name="card_cpu_title">CPU 频率</string>
+    <string name="card_gpu_title">GPU 频率与负载</string>
+    <string name="card_mem_title">内存频率与带宽</string>
+    <string name="card_settings_title">悬浮窗设置</string>
+    <string name="interval_label">采样间隔</string>
+    <string name="interval_500">500 ms</string>
+    <string name="interval_1000">1000 ms</string>
+    <string name="interval_2000">2000 ms</string>
+    <string name="alpha_label">悬浮窗不透明度</string>
+    <string name="show_fps">显示 FPS</string>
+    <string name="show_cpu">显示 CPU</string>
+    <string name="show_gpu">显示 GPU</string>
+    <string name="show_mem">显示内存带宽</string>
+    <string name="notif_channel_name">性能监视悬浮窗</string>
+    <string name="notif_title">性能监视运行中</string>
+    <string name="notif_text">点击返回设置，或直接点“关闭监视”停止后台采样</string>
+    <string name="action_stop">关闭监视</string>
+    <string name="overlay_permission_needed">需要授予悬浮窗权限才能显示悬浮监视面板</string>
+</resources>

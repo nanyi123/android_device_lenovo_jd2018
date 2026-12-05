@@ -255,6 +255,7 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     Jd2018VoiceHelper \
     MoKeeActions \
+    PerfMonitor \
     PositionTravel
 
 # DRM
