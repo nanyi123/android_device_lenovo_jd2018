@@ -19,3 +19,19 @@ cc_library {
     defaults: ["bootctrl_hal_defaults"],
     static_libs: ["libgptutils.jd2018"],
 }
+
+prebuilt_etc {
+    name: "android.hardware.boot-service.jd2018.rc",
+    src: "android.hardware.boot-service.jd2018.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+cc_binary {
+    name: "android.hardware.boot-service.jd2018",
+    stem: "android.hardware.boot-service.default",
+    defaults: ["android.hardware.boot-service.qti.common"],
+    vendor: true,
+    required: ["android.hardware.boot-service.jd2018.rc"],
+    static_libs: ["libgptutils.jd2018"],
+}

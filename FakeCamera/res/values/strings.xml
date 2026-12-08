@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fake_camera_title">Fake Camera</string>
+    <string name="fake_camera_summary">Replace camera feed with selected photo for target apps</string>
+    <string name="fake_camera_enable_title">Enable Fake Camera</string>
+    <string name="fake_camera_pick_photo">Select Photo</string>
+    <string name="fake_camera_apply">Save &amp; Apply</string>
+    <string name="fake_camera_search_hint">Search app name or package</string>
+    <string name="fake_camera_selected_count">Selected apps: %d</string>
+    <string name="fake_camera_photo_ready">Photo ready</string>
+    <string name="fake_camera_photo_missing">No photo selected</string>
+    <string name="fake_camera_photo_loaded">Photo loaded</string>
+    <string name="fake_camera_photo_failed">Failed to load photo</string>
+    <string name="fake_camera_applied">Applied to camera service</string>
+    <string name="fake_camera_apply_failed">Failed to apply to camera service</string>
+</resources>

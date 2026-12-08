@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fake_camera_title">相机穿越</string>
+    <string name="fake_camera_summary">为指定应用替换相机画面为自定义照片</string>
+    <string name="fake_camera_enable_title">启用相机穿越</string>
+    <string name="fake_camera_pick_photo">选择照片</string>
+    <string name="fake_camera_apply">保存并生效</string>
+    <string name="fake_camera_search_hint">搜索应用名或包名</string>
+    <string name="fake_camera_selected_count">已选目标应用：%d 个</string>
+    <string name="fake_camera_photo_ready">照片已就绪</string>
+    <string name="fake_camera_photo_missing">尚未选择照片</string>
+    <string name="fake_camera_photo_loaded">照片已加载</string>
+    <string name="fake_camera_photo_failed">加载照片失败</string>
+    <string name="fake_camera_applied">已应用到相机服务</string>
+    <string name="fake_camera_apply_failed">应用到相机服务失败</string>
+</resources>

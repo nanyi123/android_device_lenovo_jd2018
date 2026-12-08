@@ -64,8 +64,7 @@ PRODUCT_PACKAGES += \
     libgptutils.jd2018.recovery
 
 PRODUCT_PACKAGES += \
-    android.hardware.boot@1.0-impl \
-    android.hardware.boot@1.0-service \
+    android.hardware.boot-service.jd2018 \
     bootctrl.sdm660
 
 # QRTR nameserver - modem EFS/rmtfs 依赖它注册服务，缺失会导致 modem 40s 后 err_fatal
@@ -253,6 +252,7 @@ PRODUCT_PACKAGES += \
 
 # Doze & Device Helpers
 PRODUCT_PACKAGES += \
+    FakeCamera \
     Jd2018VoiceHelper \
     MoKeeActions \
     PerfMonitor \
