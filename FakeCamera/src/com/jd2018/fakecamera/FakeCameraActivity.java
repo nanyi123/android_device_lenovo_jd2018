@@ -136,6 +136,11 @@ public class FakeCameraActivity extends AppCompatActivity {
             }
             mAdapter.notifyDataSetChanged();
             updateSelectedCount();
+            boolean enabled = mSwitchEnable.isChecked();
+            FakeCameraHelper.saveConfig(this, enabled, mSelectedPackages);
+            if (enabled) {
+                new Thread(() -> FakeCameraHelper.applyToCameraService(FakeCameraActivity.this)).start();
+            }
         });
 
         mEtSearch.addTextChangedListener(new TextWatcher() {
@@ -157,9 +162,6 @@ public class FakeCameraActivity extends AppCompatActivity {
         MaterialButton btnPickVideo = findViewById(R.id.btn_pick_video);
         btnPickVideo.setOnClickListener(v -> launchPicker("video/*", REQ_PICK_VIDEO));
 
-        MaterialButton btnApply = findViewById(R.id.btn_apply);
-        btnApply.setOnClickListener(v -> saveAndApply());
-
         updateSelectedCount();
     }
 
@@ -180,6 +182,9 @@ public class FakeCameraActivity extends AppCompatActivity {
         if (requestCode == REQ_PICK_PHOTO) {
             new Thread(() -> {
                 boolean ok = FakeCameraHelper.savePhotoFromUri(FakeCameraActivity.this, uri);
+                if (ok && FakeCameraHelper.isEnabled(FakeCameraActivity.this)) {
+                    FakeCameraHelper.applyToCameraService(FakeCameraActivity.this);
+                }
                 runOnUiThread(() -> {
                     if (ok) {
                         refreshMediaPreview();
@@ -194,6 +199,9 @@ public class FakeCameraActivity extends AppCompatActivity {
         } else if (requestCode == REQ_PICK_VIDEO) {
             new Thread(() -> {
                 int rc = FakeCameraHelper.saveVideoFromUri(FakeCameraActivity.this, uri);
+                if (rc == 0 && FakeCameraHelper.isEnabled(FakeCameraActivity.this)) {
+                    FakeCameraHelper.applyToCameraService(FakeCameraActivity.this);
+                }
                 runOnUiThread(() -> {
                     if (rc == 0) {
                         refreshMediaPreview();
@@ -223,22 +231,6 @@ public class FakeCameraActivity extends AppCompatActivity {
             mIvPreview.setImageDrawable(null);
             mTvStatus.setText(R.string.fake_camera_photo_missing);
         }
-    }
-
-    private void saveAndApply() {
-        boolean enabled = mSwitchEnable.isChecked();
-        File active = FakeCameraHelper.getActiveMediaFile(this);
-        if (enabled && (!active.exists() || active.length() == 0)) {
-            Toast.makeText(this, R.string.fake_camera_photo_missing, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        FakeCameraHelper.saveConfig(this, enabled, mSelectedPackages);
-        new Thread(() -> {
-            boolean ok = FakeCameraHelper.applyToCameraService(FakeCameraActivity.this);
-            runOnUiThread(() -> Toast.makeText(FakeCameraActivity.this,
-                    ok ? R.string.fake_camera_applied : R.string.fake_camera_apply_failed,
-                    Toast.LENGTH_SHORT).show());
-        }).start();
     }
 
     private void loadInstalledApps() {
