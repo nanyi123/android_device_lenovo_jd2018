@@ -186,34 +186,39 @@ public final class FakeCameraHelper {
 
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
-        ParcelFileDescriptor pfd = null;
         try {
             data.writeInt(enabled ? 1 : 0);
             data.writeInt(uids.size());
             for (int uid : uids) {
                 data.writeInt(uid);
             }
-            if (photoFile.exists() && photoFile.length() > 0) {
-                pfd = ParcelFileDescriptor.open(photoFile, ParcelFileDescriptor.MODE_READ_ONLY);
-                data.writeInt(1);
-                data.writeFileDescriptor(pfd.getFileDescriptor());
-            } else {
-                data.writeInt(0);
+            byte[] jpegBytes = null;
+            if (photoFile.exists() && photoFile.length() > 0 && photoFile.length() <= 800 * 1024) {
+                jpegBytes = java.nio.file.Files.readAllBytes(photoFile.toPath());
+            } else if (photoFile.exists() && photoFile.length() > 800 * 1024) {
+                Bitmap bmp = BitmapFactory.decodeFile(photoFile.getAbsolutePath());
+                if (bmp != null) {
+                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                    int q = 85;
+                    do {
+                        baos.reset();
+                        bmp.compress(Bitmap.CompressFormat.JPEG, q, baos);
+                        q -= 10;
+                    } while (baos.size() > 750 * 1024 && q >= 35);
+                    bmp.recycle();
+                    jpegBytes = baos.toByteArray();
+                }
             }
+            data.writeByteArray(jpegBytes);
             cameraBinder.transact(TX_FAKE_CAMERA_SET_CONFIG, data, reply, 0);
             reply.readException();
-            Log.i(TAG, "Applied fake camera config: enabled=" + enabled + ", uids=" + uids.size());
+            Log.i(TAG, "Applied fake camera config: enabled=" + enabled + ", uids=" + uids.size()
+                    + ", bytes=" + (jpegBytes != null ? jpegBytes.length : 0));
             return true;
         } catch (Exception e) {
             Log.e(TAG, "applyToCameraService failed", e);
             return false;
         } finally {
-            if (pfd != null) {
-                try {
-                    pfd.close();
-                } catch (Exception ignored) {
-                }
-            }
             reply.recycle();
             data.recycle();
         }
