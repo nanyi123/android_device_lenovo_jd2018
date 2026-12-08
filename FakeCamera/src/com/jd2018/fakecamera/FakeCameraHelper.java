@@ -23,34 +23,60 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.media.ExifInterface;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.IBinder;
 import android.os.Parcel;
-import android.os.ParcelFileDescriptor;
 import android.os.ServiceManager;
 import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public final class FakeCameraHelper {
+    public static final int MEDIA_PHOTO = 0;
+    public static final int MEDIA_VIDEO = 1;
+
     private static final String TAG = "FakeCameraHelper";
     private static final String PREFS_NAME = "fake_camera_prefs";
     private static final String KEY_ENABLED = "enabled";
+    private static final String KEY_MEDIA_TYPE = "media_type";
     private static final String KEY_PACKAGES = "target_packages";
     private static final String PHOTO_FILE_NAME = "fake_camera.jpg";
-    private static final int MAX_EDGE_PX = 1920;
-    private static final int TX_FAKE_CAMERA_SET_CONFIG = IBinder.FIRST_CALL_TRANSACTION + 0x464B;
+    private static final String VIDEO_FILE_NAME = "fake_camera.mp4";
+    private static final int MAX_EDGE_PX = 4096;
+    private static final int MAX_VIDEO_BYTES = 32 * 1024 * 1024;
+    private static final int CHUNK_SIZE = 512 * 1024;
+    private static final int TX_FAKE_CAMERA_UPLOAD_MEDIA = IBinder.FIRST_CALL_TRANSACTION + 0x464C;
 
     private FakeCameraHelper() {}
 
     public static File getPhotoFile(Context context) {
         return new File(context.getFilesDir(), PHOTO_FILE_NAME);
+    }
+
+    public static File getVideoFile(Context context) {
+        return new File(context.getFilesDir(), VIDEO_FILE_NAME);
+    }
+
+    public static int getMediaType(Context context) {
+        return prefs(context).getInt(KEY_MEDIA_TYPE, MEDIA_PHOTO);
+    }
+
+    public static void setMediaType(Context context, int mediaType) {
+        prefs(context).edit().putInt(KEY_MEDIA_TYPE, mediaType).apply();
+    }
+
+    public static File getActiveMediaFile(Context context) {
+        return getMediaType(context) == MEDIA_VIDEO ? getVideoFile(context) : getPhotoFile(context);
     }
 
     public static boolean isEnabled(Context context) {
@@ -118,7 +144,11 @@ public final class FakeCameraHelper {
                     return false;
                 }
             }
-            return outFile.exists() && outFile.length() > 0;
+            if (outFile.exists() && outFile.length() > 0) {
+                setMediaType(context, MEDIA_PHOTO);
+                return true;
+            }
+            return false;
         } catch (Exception e) {
             Log.e(TAG, "savePhotoFromUri failed", e);
             return false;
@@ -127,6 +157,66 @@ public final class FakeCameraHelper {
                 decoded.recycle();
             }
         }
+    }
+
+    // Returns: 0 = ok, -1 = error, -2 = too large
+    public static int saveVideoFromUri(Context context, Uri uri) {
+        File outFile = getVideoFile(context);
+        File tmpFile = new File(context.getFilesDir(), VIDEO_FILE_NAME + ".tmp");
+        try (InputStream in = context.getContentResolver().openInputStream(uri);
+             FileOutputStream fos = new FileOutputStream(tmpFile)) {
+            if (in == null) return -1;
+            byte[] buf = new byte[64 * 1024];
+            long total = 0;
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                total += n;
+                if (total > MAX_VIDEO_BYTES) {
+                    tmpFile.delete();
+                    return -2;
+                }
+                fos.write(buf, 0, n);
+            }
+            if (total == 0) {
+                tmpFile.delete();
+                return -1;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "saveVideoFromUri failed", e);
+            tmpFile.delete();
+            return -1;
+        }
+        if (!tmpFile.renameTo(outFile)) {
+            tmpFile.delete();
+            return -1;
+        }
+        setMediaType(context, MEDIA_VIDEO);
+        return 0;
+    }
+
+    public static Bitmap loadPreviewThumbnail(Context context) {
+        int type = getMediaType(context);
+        if (type == MEDIA_VIDEO) {
+            File v = getVideoFile(context);
+            if (!v.exists() || v.length() == 0) return null;
+            MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+            try {
+                mmr.setDataSource(v.getAbsolutePath());
+                return mmr.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            } catch (Exception e) {
+                return null;
+            } finally {
+                try {
+                    mmr.release();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        File f = getPhotoFile(context);
+        if (!f.exists() || f.length() == 0) return null;
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = 4;
+        return BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
     }
 
     private static Bitmap applyExifAndScale(Bitmap src, int orientation) {
@@ -167,6 +257,7 @@ public final class FakeCameraHelper {
 
     public static boolean applyToCameraService(Context context) {
         boolean enabled = isEnabled(context);
+        int mediaType = getMediaType(context);
         Set<String> packages = getTargetPackages(context);
         List<Integer> uids = new ArrayList<>();
         PackageManager pm = context.getPackageManager();
@@ -177,47 +268,57 @@ public final class FakeCameraHelper {
             }
         }
 
-        File photoFile = getPhotoFile(context);
         IBinder cameraBinder = ServiceManager.getService("media.camera");
         if (cameraBinder == null) {
             Log.w(TAG, "media.camera service unavailable");
             return false;
         }
 
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
         try {
-            data.writeInt(enabled ? 1 : 0);
-            data.writeInt(uids.size());
-            for (int uid : uids) {
-                data.writeInt(uid);
+            File activeFile = getActiveMediaFile(context);
+            byte[] allBytes = (activeFile.exists() && activeFile.length() > 0)
+                    ? Files.readAllBytes(activeFile.toPath())
+                    : new byte[0];
+
+            int totalSize = allBytes.length;
+            if (totalSize == 0) {
+                return sendChunk(cameraBinder, enabled, mediaType, uids, 0, 0, new byte[0]);
             }
-            byte[] jpegBytes = null;
-            if (photoFile.exists() && photoFile.length() > 0 && photoFile.length() <= 800 * 1024) {
-                jpegBytes = java.nio.file.Files.readAllBytes(photoFile.toPath());
-            } else if (photoFile.exists() && photoFile.length() > 800 * 1024) {
-                Bitmap bmp = BitmapFactory.decodeFile(photoFile.getAbsolutePath());
-                if (bmp != null) {
-                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-                    int q = 85;
-                    do {
-                        baos.reset();
-                        bmp.compress(Bitmap.CompressFormat.JPEG, q, baos);
-                        q -= 10;
-                    } while (baos.size() > 750 * 1024 && q >= 35);
-                    bmp.recycle();
-                    jpegBytes = baos.toByteArray();
+
+            for (int offset = 0; offset < totalSize; offset += CHUNK_SIZE) {
+                int end = Math.min(totalSize, offset + CHUNK_SIZE);
+                byte[] chunk = Arrays.copyOfRange(allBytes, offset, end);
+                if (!sendChunk(cameraBinder, enabled, mediaType, uids, totalSize, offset, chunk)) {
+                    return false;
                 }
             }
-            data.writeByteArray(jpegBytes);
-            cameraBinder.transact(TX_FAKE_CAMERA_SET_CONFIG, data, reply, 0);
-            reply.readException();
-            Log.i(TAG, "Applied fake camera config: enabled=" + enabled + ", uids=" + uids.size()
-                    + ", bytes=" + (jpegBytes != null ? jpegBytes.length : 0));
+            Log.i(TAG, "Applied fake camera: enabled=" + enabled + ", type=" + mediaType
+                    + ", uids=" + uids.size() + ", bytes=" + totalSize);
             return true;
         } catch (Exception e) {
             Log.e(TAG, "applyToCameraService failed", e);
             return false;
+        }
+    }
+
+    private static boolean sendChunk(IBinder cameraBinder, boolean enabled, int mediaType,
+                                     List<Integer> uids, int totalSize, int offset, byte[] chunk)
+            throws Exception {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInt(enabled ? 1 : 0);
+            data.writeInt(mediaType);
+            data.writeInt(uids.size());
+            for (int uid : uids) {
+                data.writeInt(uid);
+            }
+            data.writeInt(totalSize);
+            data.writeInt(offset);
+            data.writeByteArray(chunk);
+            cameraBinder.transact(TX_FAKE_CAMERA_UPLOAD_MEDIA, data, reply, 0);
+            reply.readException();
+            return true;
         } finally {
             reply.recycle();
             data.recycle();

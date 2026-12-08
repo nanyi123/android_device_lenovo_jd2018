@@ -16,12 +16,10 @@
 
 package com.jd2018.fakecamera;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -31,14 +29,19 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ListView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.DynamicColors;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -47,14 +50,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-public class FakeCameraActivity extends Activity {
+public class FakeCameraActivity extends AppCompatActivity {
     private static final int REQ_PICK_PHOTO = 1001;
+    private static final int REQ_PICK_VIDEO = 1002;
 
-    private Switch mSwitchEnable;
+    private MaterialSwitch mSwitchEnable;
     private TextView mTvStatus;
     private TextView mTvSelectedCount;
     private ImageView mIvPreview;
-    private EditText mEtSearch;
+    private TextInputEditText mEtSearch;
     private ListView mLvApps;
 
     private final List<AppItem> mAllApps = new ArrayList<>();
@@ -76,9 +80,16 @@ public class FakeCameraActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        DynamicColors.applyToActivityIfAvailable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_fake_camera);
-        setTitle(R.string.fake_camera_title);
+
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+        toolbar.setNavigationOnClickListener(v -> finish());
 
         mSwitchEnable = findViewById(R.id.switch_enable);
         mTvStatus = findViewById(R.id.tv_status);
@@ -90,7 +101,7 @@ public class FakeCameraActivity extends Activity {
         mSelectedPackages = FakeCameraHelper.getTargetPackages(this);
         mSwitchEnable.setChecked(FakeCameraHelper.isEnabled(this));
 
-        refreshPhotoPreview();
+        refreshMediaPreview();
         loadInstalledApps();
 
         mAdapter = new AppAdapter();
@@ -119,51 +130,74 @@ public class FakeCameraActivity extends Activity {
             public void afterTextChanged(Editable s) {}
         });
 
-        Button btnPick = findViewById(R.id.btn_pick_photo);
-        btnPick.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("image/*");
-            startActivityForResult(intent, REQ_PICK_PHOTO);
-        });
+        MaterialButton btnPickPhoto = findViewById(R.id.btn_pick_photo);
+        btnPickPhoto.setOnClickListener(v -> launchPicker("image/*", REQ_PICK_PHOTO));
 
-        Button btnApply = findViewById(R.id.btn_apply);
+        MaterialButton btnPickVideo = findViewById(R.id.btn_pick_video);
+        btnPickVideo.setOnClickListener(v -> launchPicker("video/*", REQ_PICK_VIDEO));
+
+        MaterialButton btnApply = findViewById(R.id.btn_apply);
         btnApply.setOnClickListener(v -> saveAndApply());
 
         updateSelectedCount();
     }
 
+    private void launchPicker(String mime, int reqCode) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mime);
+        startActivityForResult(intent, reqCode);
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK_PHOTO && resultCode == RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            if (uri != null) {
-                new Thread(() -> {
-                    boolean ok = FakeCameraHelper.savePhotoFromUri(FakeCameraActivity.this, uri);
-                    runOnUiThread(() -> {
-                        if (ok) {
-                            refreshPhotoPreview();
-                            Toast.makeText(FakeCameraActivity.this,
-                                    R.string.fake_camera_photo_loaded, Toast.LENGTH_SHORT).show();
-                        } else {
-                            Toast.makeText(FakeCameraActivity.this,
-                                    R.string.fake_camera_photo_failed, Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                }).start();
-            }
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        if (requestCode == REQ_PICK_PHOTO) {
+            new Thread(() -> {
+                boolean ok = FakeCameraHelper.savePhotoFromUri(FakeCameraActivity.this, uri);
+                runOnUiThread(() -> {
+                    if (ok) {
+                        refreshMediaPreview();
+                        Toast.makeText(FakeCameraActivity.this,
+                                R.string.fake_camera_photo_loaded, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(FakeCameraActivity.this,
+                                R.string.fake_camera_photo_failed, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }).start();
+        } else if (requestCode == REQ_PICK_VIDEO) {
+            new Thread(() -> {
+                int rc = FakeCameraHelper.saveVideoFromUri(FakeCameraActivity.this, uri);
+                runOnUiThread(() -> {
+                    if (rc == 0) {
+                        refreshMediaPreview();
+                        Toast.makeText(FakeCameraActivity.this,
+                                R.string.fake_camera_video_loaded, Toast.LENGTH_SHORT).show();
+                    } else if (rc == -2) {
+                        Toast.makeText(FakeCameraActivity.this,
+                                R.string.fake_camera_video_too_large, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(FakeCameraActivity.this,
+                                R.string.fake_camera_photo_failed, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }).start();
         }
     }
 
-    private void refreshPhotoPreview() {
-        File f = FakeCameraHelper.getPhotoFile(this);
-        if (f.exists() && f.length() > 0) {
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inSampleSize = 4;
-            Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+    private void refreshMediaPreview() {
+        File active = FakeCameraHelper.getActiveMediaFile(this);
+        if (active.exists() && active.length() > 0) {
+            Bitmap bmp = FakeCameraHelper.loadPreviewThumbnail(this);
             mIvPreview.setImageBitmap(bmp);
-            mTvStatus.setText(R.string.fake_camera_photo_ready);
+            mTvStatus.setText(FakeCameraHelper.getMediaType(this) == FakeCameraHelper.MEDIA_VIDEO
+                    ? R.string.fake_camera_video_ready
+                    : R.string.fake_camera_photo_ready);
         } else {
             mIvPreview.setImageDrawable(null);
             mTvStatus.setText(R.string.fake_camera_photo_missing);
@@ -172,15 +206,18 @@ public class FakeCameraActivity extends Activity {
 
     private void saveAndApply() {
         boolean enabled = mSwitchEnable.isChecked();
-        if (enabled && !FakeCameraHelper.getPhotoFile(this).exists()) {
+        File active = FakeCameraHelper.getActiveMediaFile(this);
+        if (enabled && (!active.exists() || active.length() == 0)) {
             Toast.makeText(this, R.string.fake_camera_photo_missing, Toast.LENGTH_SHORT).show();
             return;
         }
         FakeCameraHelper.saveConfig(this, enabled, mSelectedPackages);
-        boolean ok = FakeCameraHelper.applyToCameraService(this);
-        Toast.makeText(this,
-                ok ? R.string.fake_camera_applied : R.string.fake_camera_apply_failed,
-                Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            boolean ok = FakeCameraHelper.applyToCameraService(FakeCameraActivity.this);
+            runOnUiThread(() -> Toast.makeText(FakeCameraActivity.this,
+                    ok ? R.string.fake_camera_applied : R.string.fake_camera_apply_failed,
+                    Toast.LENGTH_SHORT).show());
+        }).start();
     }
 
     private void loadInstalledApps() {
@@ -251,7 +288,7 @@ public class FakeCameraActivity extends Activity {
             ((ImageView) v.findViewById(R.id.iv_icon)).setImageDrawable(item.icon);
             ((TextView) v.findViewById(R.id.tv_app_name)).setText(item.label);
             ((TextView) v.findViewById(R.id.tv_pkg_name)).setText(item.packageName);
-            ((CheckBox) v.findViewById(R.id.cb_selected))
+            ((MaterialCheckBox) v.findViewById(R.id.cb_selected))
                     .setChecked(mSelectedPackages.contains(item.packageName));
             return v;
         }

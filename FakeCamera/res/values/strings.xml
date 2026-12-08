@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fake_camera_title">Fake Camera</string>
-    <string name="fake_camera_summary">Replace camera feed with selected photo for target apps</string>
+    <string name="fake_camera_summary">Replace camera feed with photo or video for target apps</string>
     <string name="fake_camera_enable_title">Enable Fake Camera</string>
-    <string name="fake_camera_pick_photo">Select Photo</string>
+    <string name="fake_camera_pick_photo">Photo</string>
+    <string name="fake_camera_pick_video">Video</string>
     <string name="fake_camera_apply">Save &amp; Apply</string>
     <string name="fake_camera_search_hint">Search app name or package</string>
-    <string name="fake_camera_selected_count">Selected apps: %d</string>
-    <string name="fake_camera_photo_ready">Photo ready</string>
-    <string name="fake_camera_photo_missing">No photo selected</string>
+    <string name="fake_camera_selected_count">Target apps (%d selected)</string>
+    <string name="fake_camera_photo_ready">Mode: Photo ready</string>
+    <string name="fake_camera_video_ready">Mode: Video loop ready</string>
+    <string name="fake_camera_photo_missing">No photo or video selected</string>
     <string name="fake_camera_photo_loaded">Photo loaded</string>
-    <string name="fake_camera_photo_failed">Failed to load photo</string>
+    <string name="fake_camera_video_loaded">Video loaded</string>
+    <string name="fake_camera_photo_failed">Failed to load media</string>
+    <string name="fake_camera_video_too_large">Video exceeds 32 MB limit</string>
     <string name="fake_camera_applied">Applied to camera service</string>
     <string name="fake_camera_apply_failed">Failed to apply to camera service</string>
 </resources>
