@@ -255,6 +255,20 @@ public final class FakeCameraHelper {
         return Bitmap.createBitmap(src, 0, 0, w, h, matrix, true);
     }
 
+    public static boolean disableInCameraService(Context context) {
+        IBinder cameraBinder = ServiceManager.getService("media.camera");
+        if (cameraBinder == null) {
+            return false;
+        }
+        try {
+            return sendChunk(cameraBinder, false, getMediaType(context),
+                    new ArrayList<>(), 0, 0, new byte[0]);
+        } catch (Exception e) {
+            Log.e(TAG, "disableInCameraService failed", e);
+            return false;
+        }
+    }
+
     public static boolean applyToCameraService(Context context) {
         boolean enabled = isEnabled(context);
         int mediaType = getMediaType(context);

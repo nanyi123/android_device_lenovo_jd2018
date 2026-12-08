@@ -100,6 +100,27 @@ public class FakeCameraActivity extends AppCompatActivity {
 
         mSelectedPackages = FakeCameraHelper.getTargetPackages(this);
         mSwitchEnable.setChecked(FakeCameraHelper.isEnabled(this));
+        mSwitchEnable.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!buttonView.isShown()) return;
+            if (!isChecked) {
+                FakeCameraHelper.saveConfig(this, false, mSelectedPackages);
+                new Thread(() -> FakeCameraHelper.disableInCameraService(FakeCameraActivity.this)).start();
+                return;
+            }
+            File active = FakeCameraHelper.getActiveMediaFile(this);
+            if (!active.exists() || active.length() == 0) {
+                mSwitchEnable.setChecked(false);
+                Toast.makeText(this, R.string.fake_camera_photo_missing, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            FakeCameraHelper.saveConfig(this, true, mSelectedPackages);
+            new Thread(() -> {
+                boolean ok = FakeCameraHelper.applyToCameraService(FakeCameraActivity.this);
+                runOnUiThread(() -> Toast.makeText(FakeCameraActivity.this,
+                        ok ? R.string.fake_camera_applied : R.string.fake_camera_apply_failed,
+                        Toast.LENGTH_SHORT).show());
+            }).start();
+        });
 
         refreshMediaPreview();
         loadInstalledApps();
